@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"embed"
 	"io/fs"
 	"log"
@@ -13,7 +12,6 @@ import (
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/options"
 	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
-	"github.com/wailsapp/wails/v2/pkg/runtime"
 
 	"fanar-app/internal/server"
 	"fanar-app/internal/store"
@@ -64,14 +62,11 @@ func main() {
 		BackgroundColour: &options.RGBA{R: 17, G: 17, B: 17, A: 255},
 		AssetServer:      &assetserver.Options{Assets: assets},
 		OnStartup:        app.startup,
-		Bind:          []any{app},
-		OnBeforeClose: func(ctx context.Context) (prevent bool) {
-			if shouldPreventClose() {
-				runtime.WindowHide(ctx)
-				return true
-			}
-			return false
-		},
+		Bind:             []any{app},
+		// The close button hides to the tray natively (window delegate), so
+		// Cmd+Q, Dock > Quit, SIGTERM, and runtime.Quit still really quit —
+		// an OnBeforeClose hook would swallow all of those too.
+		HideWindowOnClose: shouldPreventClose(),
 	}); err != nil {
 		log.Fatal(err)
 	}
