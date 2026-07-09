@@ -3,7 +3,6 @@
 package main
 
 import (
-	"os"
 	"runtime"
 
 	"github.com/energye/systray"
@@ -33,7 +32,7 @@ func startTray(app *App) {
 		mOpen.Click(func() { app.Show() })
 		mQuit.Click(func() {
 			systray.Quit()
-			os.Exit(0)
+			app.Quit()
 		})
 	}
 

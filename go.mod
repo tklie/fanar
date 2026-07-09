@@ -5,6 +5,7 @@ go 1.25.0
 require (
 	github.com/energye/systray v1.0.3
 	github.com/wailsapp/wails/v2 v2.12.0
+	golang.design/x/hotkey v0.4.1
 	modernc.org/sqlite v1.50.1
 )
 

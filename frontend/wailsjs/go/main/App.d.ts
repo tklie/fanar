@@ -17,8 +17,16 @@ export function GetPort():Promise<number>;
 
 export function GetSSHState():Promise<main.SSHState>;
 
+export function Hide():Promise<void>;
+
+export function Quit():Promise<void>;
+
 export function Restart():Promise<void>;
 
 export function SetPort(arg1:number):Promise<void>;
 
+export function SetWindowVisible(arg1:boolean):Promise<void>;
+
 export function Show():Promise<void>;
+
+export function ToggleWindow():Promise<void>;

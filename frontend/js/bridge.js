@@ -17,4 +17,13 @@ window.addEventListener('load', () => {
     State.pending = []
     render()
   })
+
+  // Keep the Go-side visibility flag (used by the global toggle hotkey)
+  // correct for hides that never pass through Go: native hide-on-close,
+  // Cmd+H, minimise. The webview fires visibilitychange for all of them.
+  document.addEventListener('visibilitychange', () => {
+    if (window.go) {
+      window.go.main.App.SetWindowVisible(document.visibilityState === 'visible')
+    }
+  })
 })

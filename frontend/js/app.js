@@ -176,7 +176,7 @@ async function init() {
   initPrefs()
 
   document.addEventListener('keydown', e => {
-    if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+    if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'k') {
       e.preventDefault()
       document.getElementById('clear-btn').click()
     }
@@ -204,6 +204,14 @@ async function init() {
       openPrefs('shortcuts')
     }
   })
+
+  // On macOS the global Show/hide binding is Cmd (not Ctrl), and the in-app
+  // shortcuts accept Cmd too — relabel the shortcut list accordingly.
+  if (navigator.platform.startsWith('Mac')) {
+    document.querySelectorAll('#pane-shortcuts kbd').forEach(k => {
+      k.textContent = k.textContent.replace('Ctrl', 'Cmd')
+    })
+  }
 }
 
 function initTheme() {

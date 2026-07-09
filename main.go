@@ -52,6 +52,7 @@ func main() {
 	app := NewApp(s, srv, port)
 
 	startTray(app)
+	go registerGlobalHotkeys(app)
 
 	if err := wails.Run(&options.App{
 		Title:            "Fanar",

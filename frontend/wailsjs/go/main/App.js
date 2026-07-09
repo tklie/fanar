@@ -30,6 +30,14 @@ export function GetSSHState() {
   return window['go']['main']['App']['GetSSHState']();
 }
 
+export function Hide() {
+  return window['go']['main']['App']['Hide']();
+}
+
+export function Quit() {
+  return window['go']['main']['App']['Quit']();
+}
+
 export function Restart() {
   return window['go']['main']['App']['Restart']();
 }
@@ -38,6 +46,14 @@ export function SetPort(arg1) {
   return window['go']['main']['App']['SetPort'](arg1);
 }
 
+export function SetWindowVisible(arg1) {
+  return window['go']['main']['App']['SetWindowVisible'](arg1);
+}
+
 export function Show() {
   return window['go']['main']['App']['Show']();
+}
+
+export function ToggleWindow() {
+  return window['go']['main']['App']['ToggleWindow']();
 }

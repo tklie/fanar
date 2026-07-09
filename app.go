@@ -16,16 +16,18 @@ import (
 )
 
 type App struct {
-	ctx    atomic.Pointer[context.Context]
-	store  *store.Store
-	server *server.Server
-	port   atomic.Int32
-	ssh    sshManager
+	ctx     atomic.Pointer[context.Context]
+	store   *store.Store
+	server  *server.Server
+	port    atomic.Int32
+	ssh     sshManager
+	visible atomic.Bool
 }
 
 func NewApp(s *store.Store, srv *server.Server, port int) *App {
 	a := &App{store: s, server: srv}
 	a.port.Store(int32(port))
+	a.visible.Store(true) // the window is shown on launch
 	return a
 }
 
@@ -42,9 +44,15 @@ func (a *App) GetPayloads() []store.Payload {
 	return payloads
 }
 
+// ClearPayloads empties the feed. The payload:cleared event keeps the UI in
+// sync when the clear comes from outside the frontend (global hotkey).
 func (a *App) ClearPayloads() {
 	if err := a.store.Clear(); err != nil {
 		log.Printf("[fanar] store.Clear: %v", err)
+		return
+	}
+	if ctx := a.ctx.Load(); ctx != nil {
+		runtime.EventsEmit(*ctx, "payload:cleared")
 	}
 }
 
@@ -54,8 +62,44 @@ func (a *App) GetPort() int {
 
 func (a *App) Show() {
 	if ctx := a.ctx.Load(); ctx != nil {
-		runtime.WindowShow(*ctx)
+		runtime.Show(*ctx)             // un-hide the application (macOS)
+		runtime.WindowUnminimise(*ctx) // restore if minimised
+		runtime.WindowShow(*ctx)       // order the window front and focus it
+		a.visible.Store(true)
 	}
+}
+
+// Hide hides the whole application; on macOS focus returns to the previous app.
+func (a *App) Hide() {
+	if ctx := a.ctx.Load(); ctx != nil {
+		runtime.Hide(*ctx)
+		a.visible.Store(false)
+	}
+}
+
+// ToggleWindow flips window visibility; bound to the global hotkey.
+func (a *App) ToggleWindow() {
+	if a.visible.Load() {
+		a.Hide()
+	} else {
+		a.Show()
+	}
+}
+
+// SetWindowVisible is called by the frontend on visibilitychange so the
+// toggle state stays correct for hides that never pass through Go (native
+// hide-on-close, Cmd+H, minimise).
+func (a *App) SetWindowVisible(visible bool) {
+	a.visible.Store(visible)
+}
+
+// Quit shuts the app down cleanly (OnShutdown, deferred store.Close).
+func (a *App) Quit() {
+	if ctx := a.ctx.Load(); ctx != nil {
+		runtime.Quit(*ctx)
+		return
+	}
+	os.Exit(0)
 }
 
 // badPorts mirrors the WHATWG Fetch spec blocklist — browsers and Node.js fetch reject these.
