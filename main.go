@@ -53,7 +53,7 @@ func main() {
 
 	app := NewApp(s, srv, port)
 
-	go runTray(app)
+	startTray(app)
 
 	if err := wails.Run(&options.App{
 		Title:            "Fanar",

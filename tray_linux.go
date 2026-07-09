@@ -4,4 +4,4 @@ package main
 
 func shouldPreventClose() bool { return false }
 
-func runTray(_ *App) {}
+func startTray(_ *App) {}
