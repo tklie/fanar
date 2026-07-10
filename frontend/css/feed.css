@@ -214,6 +214,8 @@
   margin-left: 0;
 }
 
+.query-sql-copy-full { right: 22px; }
+
 .query-sql-wrap:hover .query-sql-copy { opacity: 1; }
 
 pre.query-sql {

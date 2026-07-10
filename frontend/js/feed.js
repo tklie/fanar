@@ -11,6 +11,7 @@ function timeAgo(iso) {
 }
 
 const COPY_ICON = `<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="5" width="9" height="9" rx="1.5"/><path d="M11 5V3a1.5 1.5 0 00-1.5-1.5H3A1.5 1.5 0 001.5 3v6.5A1.5 1.5 0 003 11h2"/></svg>`
+const COPY_FILLED_ICON = `<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="5" width="9" height="9" rx="1.5" fill="currentColor"/><path d="M11 5V3a1.5 1.5 0 00-1.5-1.5H3A1.5 1.5 0 001.5 3v6.5A1.5 1.5 0 003 11h2"/></svg>`
 const DB_ICON = `<svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="8" cy="4" rx="6" ry="2.5"/><path d="M2 4v8c0 1.38 2.69 2.5 6 2.5s6-1.12 6-2.5V4"/><path d="M2 8c0 1.38 2.69 2.5 6 2.5s6-1.12 6-2.5"/></svg>`
 
 const SLOW_QUERY_MS      = 100
@@ -474,12 +475,69 @@ function renderQuery(p) {
        </div>`
     : ''
 
+  const copyWithBindings = Array.isArray(data.bindings) && data.bindings.length > 0
+    ? `<button class="item-copy-btn query-sql-copy query-sql-copy-full" data-content="${esc(substituteBindings(data.sql || '', data.bindings))}" title="Copy SQL with bindings" aria-label="Copy SQL with bindings">${COPY_FILLED_ICON}</button>`
+    : ''
+
   return `
     <div class="query-sql-wrap">
       <pre class="query-sql">${sql}</pre>
+      ${copyWithBindings}
       <button class="item-copy-btn query-sql-copy" data-content="${esc(data.sql || '')}" title="Copy SQL" aria-label="Copy SQL">${COPY_ICON}</button>
     </div>
     ${bindingsHtml}`
+}
+
+// Replace positional ? placeholders with SQL-quoted binding values so the
+// copied query runs as-is. Placeholders inside string literals, quoted
+// identifiers and comments are left untouched.
+function substituteBindings(sql, bindings) {
+  let out = ''
+  let next = 0
+  for (let i = 0; i < sql.length; i++) {
+    const c = sql[i]
+    if (c === '-' && sql[i + 1] === '-' && (i + 2 >= sql.length || sql[i + 2] === ' ' || sql[i + 2] === '\t' || sql[i + 2] === '\n')) {
+      let j = sql.indexOf('\n', i)
+      if (j === -1) j = sql.length
+      out += sql.slice(i, j); i = j - 1; continue
+    }
+    if (c === '#') {
+      let j = sql.indexOf('\n', i)
+      if (j === -1) j = sql.length
+      out += sql.slice(i, j); i = j - 1; continue
+    }
+    if (c === '/' && sql[i + 1] === '*') {
+      let j = sql.indexOf('*/', i + 2)
+      j = j === -1 ? sql.length : j + 2
+      out += sql.slice(i, j); i = j - 1; continue
+    }
+    if (c === "'" || c === '"' || c === '`') {
+      let j = i + 1
+      while (j < sql.length) {
+        if (sql[j] === '\\' && c !== '`') { j += 2; continue }
+        if (sql[j] === c) {
+          if (sql[j + 1] === c) { j += 2; continue }
+          j++; break
+        }
+        j++
+      }
+      out += sql.slice(i, j); i = j - 1; continue
+    }
+    if (c === '?' && next < bindings.length) {
+      out += quoteBinding(bindings[next++])
+      continue
+    }
+    out += c
+  }
+  return out
+}
+
+function quoteBinding(v) {
+  if (v === null || v === undefined) return 'NULL'
+  if (typeof v === 'number') return String(v)
+  if (typeof v === 'boolean') return v ? '1' : '0'
+  const s = typeof v === 'object' ? JSON.stringify(v) : String(v)
+  return "'" + s.replace(/\\/g, '\\\\').replace(/'/g, "''") + "'"
 }
 
 function renderMeasure(_p) {
