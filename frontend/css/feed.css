@@ -177,6 +177,19 @@
 }
 .content-expand-btn:hover { color: var(--text); border-color: var(--text-muted); }
 
+/* Top-right expand/collapse toggle, aligned with each type's copy cluster */
+.content-toggle-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+.item-content:has(.content-copy-btn) .content-toggle-btn { right: 30px; }
+.item-content:has(.query-sql-wrap) .content-toggle-btn { top: 14px; right: 34px; }
+.item-content:has(.query-sql-copy-full) .content-toggle-btn { right: 56px; }
+
+.content-toggle-btn svg { transition: transform 0.1s; }
+.item-content:not(.content-truncated) .content-toggle-btn svg { transform: rotate(180deg); }
+
 .item-content.content-truncated .content-expand-btn {
   position: absolute;
   bottom: 6px;

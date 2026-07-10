@@ -12,6 +12,7 @@ function timeAgo(iso) {
 
 const COPY_ICON = `<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="5" width="9" height="9" rx="1.5"/><path d="M11 5V3a1.5 1.5 0 00-1.5-1.5H3A1.5 1.5 0 001.5 3v6.5A1.5 1.5 0 003 11h2"/></svg>`
 const COPY_FILLED_ICON = `<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="5" width="9" height="9" rx="1.5" fill="currentColor"/><path d="M11 5V3a1.5 1.5 0 00-1.5-1.5H3A1.5 1.5 0 001.5 3v6.5A1.5 1.5 0 003 11h2"/></svg>`
+const CHEVRON_ICON = `<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg>`
 const DB_ICON = `<svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="8" cy="4" rx="6" ry="2.5"/><path d="M2 4v8c0 1.38 2.69 2.5 6 2.5s6-1.12 6-2.5V4"/><path d="M2 8c0 1.38 2.69 2.5 6 2.5s6-1.12 6-2.5"/></svg>`
 
 const SLOW_QUERY_MS      = 100
@@ -52,15 +53,19 @@ const Feed = {
 
     feedEl.addEventListener('click', e => {
       // Expand/collapse truncated content — check first to prevent header toggle
-      const expandBtn = e.target.closest('.content-expand-btn')
+      const expandBtn = e.target.closest('.content-expand-btn, .content-toggle-btn')
       if (expandBtn) {
         const content = expandBtn.closest('.item-content')
+        const pill = content.querySelector('.content-expand-btn')
         if (content.classList.contains('content-truncated')) {
           content.classList.remove('content-truncated')
-          expandBtn.textContent = 'Show less'
+          if (pill) pill.textContent = 'Show less'
         } else {
           content.classList.add('content-truncated')
-          expandBtn.textContent = 'Show more'
+          if (pill) pill.textContent = 'Show more'
+          // Collapsing from the top button deep inside a long payload would
+          // strand the viewport past the item — bring it back into view.
+          content.scrollIntoView({ block: 'nearest' })
         }
         return
       }
@@ -139,6 +144,13 @@ const Feed = {
         btn.className = 'content-expand-btn'
         btn.textContent = 'Show more'
         el.appendChild(btn)
+
+        const toggle = document.createElement('button')
+        toggle.className = 'item-copy-btn content-toggle-btn'
+        toggle.title = 'Expand / collapse'
+        toggle.setAttribute('aria-label', 'Expand or collapse content')
+        toggle.innerHTML = CHEVRON_ICON
+        el.appendChild(toggle)
       }
     })
   },
