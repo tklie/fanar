@@ -22,10 +22,13 @@ type Server struct {
 	ctx        atomic.Pointer[context.Context]
 	mu         sync.Mutex
 	httpServer *http.Server
+	mcp        http.Handler
 }
 
 func New(s *store.Store) *Server {
-	return &Server{store: s}
+	srv := &Server{store: s}
+	srv.mcp = srv.newMCPHandler()
+	return srv
 }
 
 func (s *Server) SetContext(ctx context.Context) {
@@ -60,6 +63,7 @@ func (s *Server) newHTTPServer(port int) *http.Server {
 	mux.HandleFunc("POST /api/payloads", s.handleIngest)
 	mux.HandleFunc("DELETE /api/payloads", s.handleClear)
 	mux.HandleFunc("GET /api/payloads", s.handleList)
+	mux.Handle("/mcp", loopbackOnly(s.mcp))
 	return &http.Server{
 		Addr:         fmt.Sprintf(":%d", port),
 		Handler:      cors(mux),
@@ -113,14 +117,23 @@ func (s *Server) handleIngest(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleClear(w http.ResponseWriter, r *http.Request) {
-	if err := s.store.Clear(); err != nil {
+	if err := s.clearPayloads(); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// clearPayloads empties the store and tells the frontend; shared by the HTTP
+// DELETE handler and the MCP clear_payloads tool.
+func (s *Server) clearPayloads() error {
+	if err := s.store.Clear(); err != nil {
+		return err
 	}
 	if ctx := s.getCtx(); ctx != nil {
 		runtime.EventsEmit(ctx, "payload:cleared")
 	}
-	w.WriteHeader(http.StatusNoContent)
+	return nil
 }
 
 func (s *Server) handleList(w http.ResponseWriter, r *http.Request) {
